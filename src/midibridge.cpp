@@ -1,5 +1,4 @@
 #include "midibridge.hpp"
-#include "msgpack.hpp"
 #include <nlohmann/json.hpp>
 
 namespace midibridge::message
@@ -63,7 +62,7 @@ namespace midibridge::message
                    { j = nlohmann::json{{"index", m.index(), "variant", msg}}; }, m);
     }
 
-    template <size_t N, typename... Args>
+    template <size_t N = 0, typename... Args>
     void deserialize(std::variant<Args...> &v, const nlohmann::json &j)
     {
         static_assert(std::is_same_v<std::variant<Args...>, Message>, "deserialize can only be used with the Message variant");
@@ -76,15 +75,14 @@ namespace midibridge::message
         }
 
         if (N + 1 >= sizeof...(Args))
-        {
             throw std::runtime_error("Invalid variant index in JSON");
-            return;
-        }
-        return deserialize<N + ((N + 1) < sizeof...(Args) ? 1 : 0)>(v, j);
+
+        deserialize<N + ((N + 1) < sizeof...(Args) ? 1 : 0)>(v, j);
     }
 
     void from_json(const nlohmann::json &j, Message &m)
     {
-        deserialize<0>(m, j);
+        deserialize(m, j);
     }
+
 }
